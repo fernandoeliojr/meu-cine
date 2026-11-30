@@ -252,20 +252,28 @@ export const getDislikedItems = async (): Promise<any[]> => {
   return rows ?? [];
 };
 
-export async function fetchSearch(query: string): Promise<any[]> {
+export async function fetchSearch(query: string, page = 1): Promise<DiscoverPage> {
   const key = process.env.NEXT_PUBLIC_TMDB_API_KEY!;
   const params = new URLSearchParams({
     api_key: key,
     query: query,
     language: 'pt-BR',
+    page: String(page),
   });
   const [movies, tv] = await Promise.all([
     fetch(`https://api.themoviedb.org/3/search/movie?${params}`).then(r => r.json()),
     fetch(`https://api.themoviedb.org/3/search/tv?${params}`).then(r => r.json())
   ]);
-  return [
+
+  const allResults = [
     ...(movies.results || []).map((i: any) => ({ ...i, type: 'movie', title: i.title || i.name })),
     ...(tv.results || []).map((i: any) => ({ ...i, type: 'tv', title: i.title || i.name }))
-  ].slice(0, 12);
+  ].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
+  return {
+    items: allResults,
+    totalPages: Math.max(movies.total_pages || 1, tv.total_pages || 1),
+    totalResults: (movies.total_results || 0) + (tv.total_results || 0)
+  };
 }
 

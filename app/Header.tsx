@@ -1,28 +1,27 @@
 'use client';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { getCurrentUser, login, register, logout, fetchSearch } from '../lib/auth';
+import { useRouter } from 'next/navigation';
+import { getCurrentUser, login, register, logout } from '../lib/auth';
 
 export default function Header() {
   const [user, setUser] = useState<{ id: string; email: string; name: string } | null>(null);
   useEffect(() => {
     getCurrentUser().then(setUser);
   }, []);
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [modal, setModal] = useState<null | 'login' | 'register'>(null);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
 
   const [error, setError] = useState('');
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    const results = await fetchSearch(searchQuery);
-    setSearchResults(results);
-    setShowSearch(true);
+    router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    setSearchQuery('');
   };
 
   const open = (mode: 'login' | 'register') => { setModal(mode); setForm({ name: '', email: '', password: '' }); setError(''); };
@@ -123,19 +122,6 @@ export default function Header() {
         </div>
       )}
 
-      {showSearch && (
-        <div className="fixed inset-0 z-[2000] bg-black/90 flex flex-col items-center pt-20 px-4">
-          <button onClick={() => setShowSearch(false)} className="absolute top-4 right-4 text-white text-2xl">✕</button>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-4xl overflow-y-auto">
-            {searchResults.map(item => (
-              <Link key={item.id} href={`/${item.type}/${item.id}`} onClick={() => setShowSearch(false)} className="block">
-                <img src={`https://image.tmdb.org/t/p/w200${item.poster_path}`} className="w-full rounded" />
-                <p className="text-xs mt-1 truncate">{item.title}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
     </>
   );
 }
