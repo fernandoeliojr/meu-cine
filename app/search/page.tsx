@@ -52,7 +52,7 @@ function SearchResults() {
             ))}
           </div>
           {totalPages > 1 && (
-            <nav className="flex items-center justify-center gap-2 mt-8 pb-8" aria-label="Paginação">
+            <nav className="flex items-center justify-end gap-2 mt-8 pb-8" aria-label="Paginação">
               <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
                 className="px-3 py-1.5 rounded border border-white/10 text-sm hover:bg-white/10 disabled:opacity-30">
                 ←
