@@ -94,7 +94,7 @@ export default function Home() {
 
         {/* chips de ano */}
         <div className="flex gap-2 flex-wrap mt-4">
-          {Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i).map(year => (
+          {Array.from({ length: CURRENT_YEAR - 2005 + 1 }, (_, i) => CURRENT_YEAR - i).map(year => (
             <button key={year} onClick={() => { setSelectedYear(year); setPage(1); }}
               className={selectedYear === year ? 'chip active' : 'chip'}>{year}</button>
           ))}
