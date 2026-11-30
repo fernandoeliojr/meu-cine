@@ -146,7 +146,7 @@ function TvDetailContent() {
         </div>
       </div>
       {trailerUrl && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/90 p-4" onClick={() => setTrailerUrl(null)}>
+        <div className="fixed inset-0 z-[5000] grid place-items-center bg-black/90 p-4" onClick={() => setTrailerUrl(null)}>
           <button className="absolute top-4 right-4 text-white text-3xl font-bold" onClick={() => setTrailerUrl(null)}>×</button>
           <iframe className="w-full max-w-4xl aspect-video" src={trailerUrl} allowFullScreen />
         </div>

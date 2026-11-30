@@ -4,6 +4,15 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fetchSearch } from '../../lib/auth';
 
+/** Mostra no máximo 5 números de página centrados na atual + "…" se houver mais */
+function pageNumbers(current: number, total: number): (number | string)[] {
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+  const start = Math.min(Math.max(1, current - 2), total - 4);
+  const out: (number | string)[] = Array.from({ length: 5 }, (_, i) => start + i);
+  if (start + 4 < total) out.push('…');
+  return out;
+}
+
 function SearchResults() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
@@ -43,11 +52,28 @@ function SearchResults() {
             ))}
           </div>
           {totalPages > 1 && (
-            <div className="flex gap-2 justify-center mt-8 pb-8">
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="px-4 py-2 bg-white/10 rounded disabled:opacity-50">Anterior</button>
-              <span className="flex items-center">Página {page} de {totalPages}</span>
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="px-4 py-2 bg-white/10 rounded disabled:opacity-50">Próxima</button>
-            </div>
+            <nav className="flex items-center justify-center gap-2 mt-8 pb-8" aria-label="Paginação">
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                className="px-3 py-1.5 rounded border border-white/10 text-sm hover:bg-white/10 disabled:opacity-30">
+                ←
+              </button>
+              {pageNumbers(page, totalPages).map((n, i) =>
+                n === '…' ? (
+                  <span key={`dots-${i}`} className="px-1 text-gray-500">…</span>
+                ) : (
+                  <button key={n} onClick={() => { setPage(Number(n)); window.scrollTo({ top: 0 }); }}
+                    className={n === page
+                      ? 'w-8 h-8 rounded text-sm font-bold bg-[#e50914] text-white'
+                      : 'w-8 h-8 rounded text-sm border border-white/10 hover:bg-white/10'}>
+                    {n}
+                  </button>
+                ),
+              )}
+              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
+                className="px-3 py-1.5 rounded border border-white/10 text-sm hover:bg-white/10 disabled:opacity-30">
+                →
+              </button>
+            </nav>
           )}
         </>
       )}
