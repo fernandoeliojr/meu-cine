@@ -41,7 +41,14 @@ export default function Header() {
         setModal(null);
       }
     } catch (err: any) {
-      setError(err.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : err.message);
+      const msg = err.message;
+      if (msg === 'Invalid login credentials') {
+        setError('E-mail ou senha incorretos.');
+      } else if (msg.includes('User already registered') || msg.includes('already registered')) {
+        setError('Este e-mail já está cadastrado. Tente fazer login ou use outro e-mail.');
+      } else {
+        setError(msg);
+      }
     }
   };
 
