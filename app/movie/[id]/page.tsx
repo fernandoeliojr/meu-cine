@@ -6,7 +6,7 @@ import { fetchDetail, fetchTrailer, toggleLiked, toggleDisliked, addToWatchlist,
 
 export default function MovieDetail() {
   return (
-    <Suspense fallback={<p className="p-6 text-gray-400">Carregando...</p>}>
+    <Suspense fallback={<div className="p-6 text-gray-400"></div>}>
       <MovieDetailContent />
     </Suspense>
   );
