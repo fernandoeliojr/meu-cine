@@ -27,7 +27,7 @@ export default function DislikedPage() {
       <div className="relative z-10 pt-32 px-4 max-w-7xl mx-auto">
         <h1 className="text-2xl font-bold mb-6">Não gostei</h1>
         {loading ? <p>Carregando...</p> : items.length === 0 ? <p className="text-gray-500">Você ainda não tem Filmes/Séries que não gostou.</p> : (
-          <div className="grid grid-cols-2 gap-4 mt-4 justify-items-center">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-4 justify-items-center">
             {items.map(item => (
               <Link key={`${item.type}-${item.id}`} href={`/${item.type}/${item.id}`} className="card block">
                 <img src={`https://image.tmdb.org/t/p/w300${item.poster_path}`} alt={item.title || item.name} loading="lazy" />

@@ -37,7 +37,7 @@ export default function Watchlist() {
         ) : items.length === 0 ? (
           <p className="text-gray-500">Sua lista de "Assistir depois" está vazia.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-4 mt-4 justify-items-center">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-4 justify-items-center">
             {items.map((item: any) => (
               <div key={item.title_id} className="card relative group">
                 <Link href={`/${item.type}/${item.title_id}`} className="block">
