@@ -1,275 +1,375 @@
 'use client';
+
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import {
-  fetchTrending, fetchDiscover, fetchGenres, fetchTrailer,
-  toggleLiked, toggleDisliked, addToWatchlist, removeFromWatchlist,
-  getWatchlist, getCurrentUser, getLikedIds, getDislikedIds,
-} from '../lib/auth';
+import { useRouter } from 'next/navigation';
+import { supabase } from '../lib/auth';
 
-const CURRENT_YEAR = new Date().getFullYear();
-const PAGE_SIZE = 24;
+// --- Rotas do App ---
+const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  DEVOCIONAL: '/devocional',
+  TESTEMUNHO: '/testemunho',
+  AVISOS: '/avisos',
+  AGENDA: '/agenda',
+} as const;
 
-/** Mostra no máximo 5 números de página centrados na atual + "…" se houver mais */
-function pageNumbers(current: number, total: number): (number | string)[] {
-  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-  const start = Math.min(Math.max(1, current - 2), total - 4);
-  const out: (number | string)[] = Array.from({ length: 5 }, (_, i) => start + i);
-  if (start + 4 < total) out.push('…');
-  return out;
-}
+type RouteKey = keyof typeof ROUTES;
 
-export default function Home() {
-  const [type, setType] = useState<'movie' | 'tv'>('movie');
-  const [page, setPage] = useState(1);
-  const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR);
-  const [items, setItems] = useState<any[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalResults, setTotalResults] = useState(0);
-  const [genres, setGenres] = useState<{ id: number; name: string }[]>([]);
-  const [genreId, setGenreId] = useState<number | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [loggedIn, setLoggedIn] = useState(false);
-
-  useEffect(() => {
-    fetchGenres(type).then(setGenres);
-    getCurrentUser().then(u => setLoggedIn(!!u));
-  }, [type]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      // TMDB devolve 20 itens/página; buscamos 2 páginas e mostramos exatos 24
-      const [a, b] = await Promise.all([
-        genreId
-          ? fetchDiscover(type, selectedYear, page, genreId)
-          : fetchDiscover(type, selectedYear, page),
-        genreId
-          ? fetchDiscover(type, selectedYear, page + 1, genreId)
-          : fetchDiscover(type, selectedYear, page + 1),
-      ]);
-      const all = [...a.items, ...b.items].slice(0, PAGE_SIZE);
-      setItems(all);
-      setTotalPages(Math.min(a.totalPages, 500));
-      setTotalResults(a.totalResults);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [type, page, genreId, selectedYear]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const switchType = (t: 'movie' | 'tv') => { setType(t); setPage(1); setGenreId(undefined); setSelectedYear(CURRENT_YEAR); };
-
+// --- Bottom Tab Navigator (barra inferior) ---
+function BottomTabNavigator({ activeKey, onSelect }: { activeKey: RouteKey; onSelect: (key: RouteKey) => void }) {
   return (
-    <div className="min-h-screen">
-      {/* hero */}
-      <HeroBanner type={type} loggedIn={loggedIn} />
-
-      {/* seletor filmes/séries */}
-      <section className="pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <h2 className="text-xl font-bold">
-            {type === 'movie' ? 'Filmes' : 'Séries'} · {selectedYear}
-          </h2>
-          <div className="flex gap-2">
-            <button onClick={() => switchType('movie')}
-              className={type === 'movie' ? 'tab active' : 'tab'}>Filmes</button>
-            <button onClick={() => switchType('tv')}
-              className={type === 'tv' ? 'tab active' : 'tab'}>Séries</button>
-          </div>
+    <div className="fixed bottom-0 left-0 right-0 bg-[#0a0a0f] z-[1000] px-4 py-2 border-t border-white/10">
+      <div className="max-w-7xl mx-auto flex items-center justify-between w-full px-2 sm:px-0">
+        {/* Centro: logo da igreja */}
+        <div className="flex-1 flex justify-center">
+          <img src="/img/logo-fundo.png" alt="Igreja" className="h-[32px] w-auto" />
         </div>
 
-        {/* chips de gênero */}
-        <div className="flex gap-2 flex-wrap mt-4">
-          <button onClick={() => { setGenreId(undefined); setPage(1); }}
-            className={genreId === undefined ? 'chip active' : 'chip'}>Todos Gêneros</button>
-          {genres.map(g => (
-            <button key={g.id} onClick={() => { setGenreId(g.id); setPage(1); }}
-              className={genreId === g.id ? 'chip active' : 'chip'}>{g.name}</button>
+        {/* Tabs navegáveis */}
+        <div className="flex gap-2 sm:hidden">
+          {Object.entries(ROUTES).map(([key, href]) => (
+            <button
+              key={key}
+              onClick={() => onSelect(key as RouteKey)}
+              className={`rounded bg-transparent border border-white/20 px-2 py-1 text-xs text-white hover:bg-white/10 transition-colors ${
+                activeKey === key ? 'bg-[#e50914] text-white font-bold' : ''
+              }`}
+            >
+              {key === 'HOME' ? 'Avisos' : key === 'LOGIN' ? 'Sair' : key}
+            </button>
           ))}
         </div>
-
-        {/* chips de ano */}
-        <div className="flex gap-2 flex-wrap mt-4">
-          {Array.from({ length: CURRENT_YEAR - 2005 + 1 }, (_, i) => CURRENT_YEAR - i).map(year => (
-            <button key={year} onClick={() => { setSelectedYear(year); setPage(1); }}
-              className={selectedYear === year ? 'chip active' : 'chip'}>{year}</button>
-          ))}
-        </div>
-
-        <p className="text-xs text-gray-500 mt-3">
-          {totalResults > 0 ? `${totalResults} títulos de ${selectedYear}` : ''}
-        </p>
-
-        {/* grid */}
-        {loading ? (
-          <p className="text-gray-500 py-10">Carregando...</p>
-        ) : items.length === 0 ? (
-          <p className="text-gray-500 py-10">Nenhum título encontrado.</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 mt-4 justify-items-center">
-            {items.map(item => (
-              <Card key={`${item.type}-${item.id}`} item={item} loggedIn={loggedIn} />
-            ))}
-          </div>
-        )}
-
-        {/* paginação */}
-        {!loading && totalPages > 1 && (
-          <nav className="flex items-center justify-end gap-2 mt-8 mb-4" aria-label="Paginação">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-              className="px-3 py-1.5 rounded border border-white/10 text-sm hover:bg-white/10 disabled:opacity-30">
-              ←
-            </button>
-            {pageNumbers(page, totalPages).map(n =>
-              n === '…' ? (
-                <span key="dots" className="px-1 text-gray-500">…</span>
-              ) : (
-                <button key={n} onClick={() => { setPage(Number(n)); window.scrollTo({ top: 0 }); }}
-                  className={n === page
-                    ? 'w-8 h-8 rounded text-sm font-bold bg-[#e50914] text-white'
-                    : 'w-8 h-8 rounded text-sm border border-white/10 hover:bg-white/10'}>
-                  {n}
-                </button>
-              ),
-            )}
-            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-              className="px-3 py-1.5 rounded border border-white/10 text-sm hover:bg-white/10 disabled:opacity-30">
-              →
-            </button>
-          </nav>
-        )}
-      </section>
-    </div>
-  );
-}
-
-/* ---------- card ---------- */
-function Card({ item, loggedIn }: { item: any; loggedIn: boolean }) {
-  const [inWatch, setInWatch] = useState(false);
-  useEffect(() => {
-    if (!loggedIn) return;
-    getWatchlist().then(list => setInWatch(list.some((w: any) => Number(w.title_id) === item.id && w.type === item.type))).catch(() => {});
-  }, [item.id, item.type, loggedIn]);
-
-  const title = item.title;
-  const year = item.release_date?.slice(0, 4) || '';
-  const poster = item.poster_path
-    ? `https://image.tmdb.org/t/p/w300${item.poster_path}`
-    : null;
-
-  return (
-    <div className="card">
-      <Link href={`/${item.type}/${item.id}`} className="block">
-        {poster ? (
-          <img src={poster} alt={title} loading="lazy" />
-        ) : (
-          <div className="aspect-[2/3] bg-[#1e1e27] flex items-center justify-center text-gray-600 text-xs">Sem capa</div>
-        )}
-      </Link>
-      <div className="card-meta">
-        <p className="card-title">{title}</p>
-        <p className="card-sub">⭐ {item.vote_average?.toFixed(1) ?? '-'} · {year}</p>
       </div>
     </div>
   );
 }
 
-/* ---------- hero ---------- */
-function HeroBanner({ type, loggedIn }: { type: 'movie' | 'tv', loggedIn: boolean }) {
-  const [featured, setFeatured] = useState<any>(null);
-  const [trailerUrl, setTrailerUrl] = useState<string | null>(null);
-  const [animatingLike, setAnimatingLike] = useState(false);
-  const [animatingDislike, setAnimatingDislike] = useState(false);
+// ============================================================
+// Telas internas (simples, conforme solicitado)
+// ============================================================
 
-  useEffect(() => {
-    fetchTrending(type).then(list => {
-      const withBackdrop = list.find((i: any) => i.backdrop_path) || list[0];
-      setFeatured(withBackdrop || null);
-    }).catch(() => {});
-  }, [type]);
+function AvisosScreen() {
+  return (
+    <div className="px-4 py-8 max-w-md mx-auto text-white">
+      <h2 className="text-xl font-bold mb-6">Avisos da Igreja</h2>
+      <div className="space-y-3">
+        <div className="border border-white/10 rounded-lg p-4 bg-white/5">
+          <h3 className="font-semibold mb-1">Culto de Domingo</h3>
+          <p className="text-sm text-gray-400">Domingo, 18h - Local: Salão Principal</p>
+        </div>
+        <div className="border border-white/10 rounded-lg p-4 bg-white/5">
+          <h3 className="font-semibold mb-1">Oração Midweek</h3>
+          <p className="text-sm text-gray-400">Quarta-feira, 19h30</p>
+        </div>
+      </div>
+      <p className="mt-8 text-xs text-gray-500">Em breve: feed de avisos sincronizado com o painel administrativo.</p>
+    </div>
+  );
+}
 
-  const handleLike = async () => {
-    if (!featured) return;
-    try {
-      await toggleLiked(featured.id, type);
-      setAnimatingLike(true);
-      setTimeout(() => setAnimatingLike(false), 300);
-    } catch (e) {
-      console.error(e);
-      alert('Erro ao processar "Gostei".');
-    }
-  };
-
-  const handleDislike = async () => {
-    if (!featured) return;
-    try {
-      await toggleDisliked(featured.id, type);
-      setAnimatingDislike(true);
-      setTimeout(() => setAnimatingDislike(false), 300);
-    } catch (e) {
-      console.error(e);
-      alert('Erro ao processar "Não gostei".');
-    }
-  };
-
-  const playTrailer = async () => {
-    if (!featured) return;
-    const url = await fetchTrailer(type, featured.id);
-    if (url) setTrailerUrl(url);
-    else alert('Trailer não encontrado.');
-  };
-
-  if (!featured) return null;
-
-  const title = featured.title;
-  const year = featured.release_date?.slice(0, 4) || '';
-  const backdrop = featured.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${featured.backdrop_path}`
-    : null;
+function DevocionalScreen() {
+  const [mostraAlerta, setMostraAlerta] = useState(false);
 
   return (
-    <section className="hero">
-      <div className="hero-backdrop">
-        {backdrop && <img src={backdrop} alt={title} />}
-        <div className="hero-shade" />
-      </div>
-      <div className="hero-content">
-        <p className="hero-eyebrow"><span className="dot" /> Em alta hoje</p>
-        <h1 className="hero-title">{title}</h1>
-        <div className="hero-meta">
-          <span>⭐ {featured.vote_average?.toFixed(1) ?? '-'}</span>
-          <span className="badge">{year}</span>
-          <span>{type === 'movie' ? 'Filme' : 'Série'}</span>
-        </div>
-        <p className="hero-desc">{featured.overview}</p>
-        <div className="hero-actions">
-          <button className="btn btn-primary" onClick={playTrailer}>
-            ▶ Trailer
-          </button>
-          {loggedIn && (
-            <>
-              <button onClick={handleLike}
-                className={`btn btn-ghost ${animatingLike ? 'is-on' : ''}`}>
-                ♥ Gostei
-              </button>
-              <button onClick={handleDislike}
-                className={`btn btn-ghost ${animatingDislike ? 'is-on' : ''}`}>
-                ✘ Não Gostei
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-      {trailerUrl && (
-        <div className="fixed inset-0 z-[3000] grid place-items-center bg-black/90 p-4" onClick={() => setTrailerUrl(null)}>
-          <button className="absolute top-4 right-4 text-white text-3xl font-bold z-[3001]" onClick={() => setTrailerUrl(null)}>×</button>
-          <iframe className="w-full max-w-4xl aspect-video" src={trailerUrl} allowFullScreen />
+    <div className="px-4 py-8 max-w-md mx-auto text-white flex flex-col items-center">
+      <h2 className="text-xl font-bold mb-6 text-center">Devocional Diário</h2>
+
+      {/* Alerta/notificação estilo "recebeu mensagem" */}
+      {mostraAlerta && (
+        <div className="mb-6 p-4 rounded-lg bg-[#e50914]/20 border border-white/10 text-center shadow-lg animate-pulse">
+          <span className="text-[#e50914] font-bold text-sm">🔔 Devocional disponível!</span>
+          <p className="text-sm mt-2">Toque para ler o devocional de hoje.</p>
         </div>
       )}
-    </section>
+
+      <div className="border border-white/10 rounded-lg p-6 bg-white/5 text-center flex-1 flex flex-col justify-center">
+        <h3 className="font-semibold text-lg mb-2">Salmos 23:1</h3>
+        <p className="text-gray-300 italic mb-4">"O Senhor é o meu Pastor, nada me faltará."</p>
+
+        <button
+          onClick={() => setMostraAlerta(true)}
+          className="px-6 py-2 rounded bg-[#e50914] text-white font-bold text-sm hover:bg-red-700 transition-all"
+        >
+          Ler devocional completo
+        </button>
+      </div>
+
+      <p className="mt-6 text-xs text-gray-500 text-center">
+        Receba uma notificação diária clicando em "Ler devocional completo".
+      </p>
+    </div>
+  );
+}
+
+function TestemunhoScreen() {
+  const [nome, setNome] = useState('');
+  const [mensagem, setMensagem] = useState('');
+  const [enviado, setEnviado] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nome.trim() || !mensagem.trim()) return;
+
+    try {
+      const { error } = await supabase.from('testimonios').insert([
+        { nome, mensagem, created_at: new Date().toISOString() },
+      ]);
+      if (error) throw error;
+      setEnviado(true);
+      setNome('');
+      setMensagem('');
+    } catch (err: any) {
+      alert('Erro ao enviar: ' + err.message);
+    }
+  };
+
+  return (
+    <div className="px-4 py-8 max-w-md mx-auto text-white">
+      <h2 className="text-xl font-bold mb-6">Enviar Testemunho</h2>
+
+      {enviado ? (
+        <div className="p-4 rounded-lg bg-green-900/20 border border-green-500/30 text-green-300 text-center">
+          <p className="font-semibold mb-2">Obrigado!</p>
+          <p className="text-sm">Seu testemunho foi enviado para a igreja.</p>
+          <button
+            onClick={() => setEnviado(false)}
+            className="mt-3 text-xs underline text-white/70 hover:text-white"
+          >
+            Enviar outro
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-white/80">Seu nome</label>
+            <input
+              type="text"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Digite seu nome"
+              className="w-full bg-white/5 border border-white/10 p-2 rounded text-white focus:outline-none focus:border-[#e50914]"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-white/80">Seu testemunho</label>
+            <textarea
+              value={mensagem}
+              onChange={(e) => setMensagem(e.target.value)}
+              placeholder="Conte brevemente o que Deus fez na sua vida..."
+              rows={5}
+              className="w-full bg-white/5 border border-white/10 p-2 rounded text-white focus:outline-none focus:border-[#e50914]"
+            />
+          </div>
+          <button
+            type="submit"
+            className="w-full bg-[#e50914] text-white py-3 rounded font-bold hover:bg-red-700 transition-all disabled:opacity-50"
+          >
+            Enviar para a Igreja
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function AgendaScreen() {
+  return (
+    <div className="px-4 py-8 max-w-md mx-auto text-white">
+      <h2 className="text-xl font-bold mb-6">Agenda de Eventos</h2>
+      <div className="space-y-3">
+        <div className="border border-white/10 rounded-lg p-4 bg-white/5">
+          <h3 className="font-semibold mb-1">Batismo nas Águas</h3>
+          <p className="text-sm text-gray-400">Sábado, 10h - Piscina Batismal</p>
+        </div>
+        <div className="border border-white/10 rounded-lg p-4 bg-white/5">
+          <h3 className="font-semibold mb-1">Conferência de Mulheres</h3>
+          <p className="text-sm text-gray-400">Domingo, 14h - Auditório</p>
+        </div>
+      </div>
+      <p className="mt-8 text-xs text-gray-500">Em breve: agenda sincronizada com o painel administrativo.</p>
+    </div>
+  );
+}
+
+function LoginScreen({ router }: { router: ReturnType<typeof useRouter> }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nome, setNome] = useState('');
+  const [modo, setModo] = useState<'login' | 'cadastro'>('login');
+  const [erro, setErro] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErro('');
+    try {
+      if (modo === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        router.push('/');
+      } else {
+        const { error } = await supabase.auth.signUp({ email, password, options: { data: { name: nome } } });
+        if (error) throw error;
+        alert('Cadastro realizado! Faça login.');
+        setModo('login');
+      }
+    } catch (err: any) {
+      setErro(err.message);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0f] text-white p-4 flex items-center justify-center">
+      <div className="w-full max-w-md space-y-4">
+        <h1 className="text-2xl font-bold text-center">{modo === 'login' ? 'Entrar' : 'Criar Conta'}</h1>
+        {erro && <p className="text-red-400 text-sm text-center">{erro}</p>}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {modo === 'cadastro' && (
+            <input
+              type="text"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Nome"
+              className="w-full bg-white/5 border border-white/10 p-2 rounded text-white"
+            />
+          )}
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="E-mail"
+            className="w-full bg-white/5 border border-white/10 p-2 rounded text-white"
+          />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Senha"
+            className="w-full bg-white/5 border border-white/10 p-2 rounded text-white"
+          />
+          <button
+            type="submit"
+            className="w-full bg-[#e50914] text-white py-2 rounded font-bold hover:bg-red-700 transition-all"
+          >
+            {modo === 'login' ? 'Entrar' : 'Cadastrar'}
+          </button>
+        </form>
+        <button
+          onClick={() => setModo(modo === 'login' ? 'cadastro' : 'login')}
+          className="text-center text-sm underline text-white/70 hover:text-white"
+        >
+          {modo === 'login' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Faça login'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HomeScreen() {
+  return (
+    <div className="px-4 py-8 max-w-md mx-auto text-white">
+      <h2 className="text-xl font-bold mb-6">Bem-vindo</h2>
+      <p className="text-gray-400 mb-8">Selecione uma opção abaixo no menu inferior.</p>
+      <div className="grid grid-cols-2 gap-4">
+        <button className="border border-white/10 rounded-lg p-4 text-center hover:bg-white/5 transition-colors">
+          📢 Avisos
+        </button>
+        <button className="border border-white/10 rounded-lg p-4 text-center hover:bg-white/5 transition-colors">
+          📅 Agenda
+        </button>
+        <button className="border border-white/10 rounded-lg p-4 text-center hover:bg-white/5 transition-colors">
+          📖 Devocional
+        </button>
+        <button className="border border-white/10 rounded-lg p-4 text-center hover:bg-white/5 transition-colors">
+          ✍️ Testemunho
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Layout Principal com Auth Guard
+// ============================================================
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [user, setUser] = useState<{ id: string; email: string; name: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<RouteKey>('AVISOS');
+  const [checkedSession, setCheckedSession] = useState(false);
+
+  // Verifica sessão ao montar
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setUser({
+          id: session.user.id,
+          email: session.user.email!,
+          name: session.user.user_metadata?.name || session.user.email!.split('@')[0],
+        });
+      } else {
+        setUser(null);
+      }
+      setCheckedSession(true);
+    });
+  }, []);
+
+  // Se usuário logado e tentou acessar /login, redireciona para /
+  if (user && activeTab === 'LOGIN') {
+    setActiveTab('AVISOS');
+  }
+
+  // Enquanto verifica sessão, mostra loading
+  if (!checkedSession) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center text-white">
+        Carregando sessão...
+      </div>
+    );
+  }
+
+  // Se não está logado, mostra tela de login (sem bottom tabs)
+  if (!user) {
+    return <LoginScreen router={router} />;
+  }
+
+  // Usuário logado: mostra app com navegação
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setActiveTab('AVISOS');
+    router.push('/');
+  };
+
+  return (
+    <>
+      {/* Header simples */}
+      <header className="px-4 py-4 bg-[#0a0a0f] border-b border-white/10">
+        <div className="max-w-md mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src="/img/logo-fundo.png" alt="Igreja" className="h-8 w-auto" />
+            <span className="text-sm font-semibold text-white">Igreja App</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-gray-400">Bem-vindo, {user.name}</span>
+            <button onClick={handleLogout} className="text-xs text-[#e50914] hover:underline">Sair</button>
+          </div>
+        </div>
+      </header>
+
+      {/* Conteúdo da tela ativa */}
+      <div className="pt-4">
+        {activeTab === 'AVISOS' && <AvisosScreen />}
+        {activeTab === 'DEVOCIONAL' && <DevocionalScreen />}
+        {activeTab === 'TESTEMUNHO' && <TestemunhoScreen />}
+        {activeTab === 'AGENDA' && <AgendaScreen />}
+        {activeTab === 'HOME' && <HomeScreen />}
+        {activeTab === 'LOGIN' && null}
+      </div>
+
+      {/* Bottom Tab Navigator */}
+      <BottomTabNavigator activeKey={activeTab} onSelect={setActiveTab} />
+    </>
   );
 }
