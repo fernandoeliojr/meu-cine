@@ -40,7 +40,7 @@ export default function Watchlist() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-4 justify-items-center">
             {items.map((item: any) => (
               <div key={item.title_id} className="card relative group">
-                <Link href={`/${item.type}/${item.title_id}`} className="block">
+                <Link href={`/detail?type=${item.type}&id=${item.title_id}`} className="block">
                 {item.poster_path ? (
                   <img src={`https://image.tmdb.org/t/p/w300${item.poster_path}`} alt={item.title} className="w-full h-auto rounded" />
                 ) : (

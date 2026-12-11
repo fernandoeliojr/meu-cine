@@ -163,7 +163,7 @@ function Card({ item, loggedIn }: { item: any; loggedIn: boolean }) {
 
   return (
     <div className="card">
-      <Link href={`/${item.type}/${item.id}`} className="block">
+      <Link href={`/detail?type=${item.type}&id=${item.id}`} className="block">
         {poster ? (
           <img src={poster} alt={title} loading="lazy" />
         ) : (

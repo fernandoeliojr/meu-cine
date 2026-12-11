@@ -45,7 +45,7 @@ function SearchResults() {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
             {items.map(item => (
-              <Link key={`${item.type}-${item.id}`} href={`/${item.type}/${item.id}`} className="card block">
+              <Link key={`${item.type}-${item.id}`} href={`/detail?type=${item.type}&id=${item.id}`} className="card block">
                 <img src={`https://image.tmdb.org/t/p/w300${item.poster_path}`} alt={item.title} loading="lazy" className="rounded" />
                 <p className="text-sm mt-2 truncate">{item.title}</p>
               </Link>

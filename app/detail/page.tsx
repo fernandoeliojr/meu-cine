@@ -1,20 +1,26 @@
 'use client';
 import { useState, useEffect, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { fetchDetail, fetchTrailer, toggleLiked, toggleDisliked, addToWatchlist, removeFromWatchlist, getWatchlist, getCurrentUser, getLikedIds, getDislikedIds } from '../../../lib/auth';
+import { fetchDetail, fetchTrailer, toggleLiked, toggleDisliked, addToWatchlist, removeFromWatchlist, getWatchlist, getCurrentUser, getLikedIds, getDislikedIds } from '../../lib/auth';
 
-export default function MovieDetail() {
+type TitleType = 'movie' | 'tv';
+
+export default function DetailPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-gray-400"></div>}>
-      <MovieDetailContent />
+    <Suspense fallback={<div className="p-6 text-gray-400">Carregando...</div>}>
+      <DetailContent />
     </Suspense>
   );
 }
 
-function MovieDetailContent() {
-  const params = useParams<{ id: string }>();
-  const [id] = useState(parseInt(params?.id || '0'));
+function DetailContent() {
+  const searchParams = useSearchParams();
+  const typeParam = searchParams.get('type');
+  const idParam = searchParams.get('id');
+  const type: TitleType | null = typeParam === 'movie' || typeParam === 'tv' ? typeParam : null;
+  const id = parseInt(idParam || '0');
+
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [inWatchlist, setInWatchlist] = useState(false);
@@ -24,7 +30,10 @@ function MovieDetailContent() {
   const [isDisliked, setIsDisliked] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
+    if (!type || !id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     getCurrentUser().then(async (u) => {
       setLoggedIn(!!u);
@@ -34,30 +43,47 @@ function MovieDetailContent() {
           getLikedIds(),
           getDislikedIds()
         ]);
-        setInWatchlist(wl.some((w: any) => Number(w.title_id) === id));
+        setInWatchlist(wl.some((w: any) => Number(w.title_id) === id && w.type === type));
         setIsLiked(liked.includes(id));
         setIsDisliked(disliked.includes(id));
       }
     });
     Promise.all([
-      fetchDetail('movie', id),
-      getWatchlist().then(list => setInWatchlist(list.some((w: any) => Number(w.title_id) === id))).catch(() => {}),
+      fetchDetail(type, id),
+      getWatchlist().then(list => setInWatchlist(list.some((w: any) => Number(w.title_id) === id && w.type === type))).catch(() => {}),
     ]).then(([d]) => { setData(d); setLoading(false); }).catch(() => setLoading(false));
-  }, [id]);
+  }, [type, id]);
 
   const playTrailer = async () => {
-    const url = await fetchTrailer('movie', id);
+    if (!type) return;
+    const url = await fetchTrailer(type, id);
     if (url) setTrailerUrl(url);
     else alert('Trailer não encontrado.');
   };
 
+  if (!type || !id) return <p className="p-6 text-gray-400">Nenhum resultado encontrado.</p>;
   if (loading) return <p className="p-6 text-gray-400">Carregando...</p>;
   if (!data) return <p className="p-6 text-gray-400">Nenhum resultado encontrado.</p>;
 
   const title = data.title || data.name;
-  const year = data.release_date?.slice(0, 4) || '';
+  const year = (data.release_date || data.first_air_date || '').slice(0, 4);
+  const duration = type === 'movie'
+    ? (data.runtime ? `${data.runtime} min` : '')
+    : (data.episode_run_time?.[0] ? `${data.episode_run_time[0]} min/ep` : '');
   const poster = data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : null;
   const backdrop = data.backdrop_path ? `https://image.tmdb.org/t/p/original${data.backdrop_path}` : null;
+
+  const handleLike = async () => {
+    await toggleLiked(id, type);
+    setIsLiked(true);
+    setIsDisliked(false);
+  };
+
+  const handleDislike = async () => {
+    await toggleDisliked(id, type);
+    setIsDisliked(true);
+    setIsLiked(false);
+  };
 
   return (
     <div className="relative min-h-[80vh]">
@@ -85,7 +111,7 @@ function MovieDetailContent() {
             <div className="flex flex-wrap gap-4 mb-5 text-sm font-semibold text-white/80">
               <span className="text-yellow-400">⭐ {data.vote_average?.toFixed(1)}</span>
               <span>{year}</span>
-              <span>{data.runtime ? `${data.runtime} min` : ''}</span>
+              <span>{duration}</span>
             </div>
 
             {data.genres && (
@@ -107,17 +133,23 @@ function MovieDetailContent() {
               </button>
               {loggedIn && (
                 <>
-                  <button onClick={() => toggleLiked(id, 'movie')}
-                    className="px-6 py-2 rounded-full bg-transparent border border-white/30 text-white font-extrabold text-xs tracking-wide hover:bg-white/10 hover:border-white/60 transition">
+                  <button onClick={handleLike}
+                    className={`px-6 py-2 rounded-full border font-extrabold text-xs tracking-wide transition ${
+                      isLiked
+                        ? 'bg-[#e50914] border-[#e50914] text-white hover:bg-red-700'
+                        : 'bg-transparent border-white/30 text-white hover:bg-white/10 hover:border-white/60'}`}>
                     GOSTEI
                   </button>
-                  <button onClick={() => toggleDisliked(id, 'movie')}
-                    className="px-6 py-2 rounded-full bg-transparent border border-white/30 text-white font-extrabold text-xs tracking-wide hover:bg-white/10 hover:border-white/60 transition">
+                  <button onClick={handleDislike}
+                    className={`px-6 py-2 rounded-full border font-extrabold text-xs tracking-wide transition ${
+                      isDisliked
+                        ? 'bg-[#e50914] border-[#e50914] text-white hover:bg-red-700'
+                        : 'bg-transparent border-white/30 text-white hover:bg-white/10 hover:border-white/60'}`}>
                     NÃO GOSTEI
                   </button>
                   <button onClick={async () => {
                     if (inWatchlist) { await removeFromWatchlist(id); setInWatchlist(false); }
-                    else { await addToWatchlist({ title_id: id, type: 'movie', title, poster_path: data.poster_path, overview: data.overview }); setInWatchlist(true); }
+                    else { await addToWatchlist({ title_id: id, type, title, poster_path: data.poster_path, overview: data.overview }); setInWatchlist(true); }
                   }}
                     className={`px-6 py-2 rounded-full border font-extrabold text-xs tracking-wide transition ${
                       inWatchlist
@@ -128,6 +160,20 @@ function MovieDetailContent() {
                 </>
               )}
             </div>
+
+            {type === 'tv' && data.seasons && data.seasons.length > 0 && (
+              <div className="mt-10">
+                <h2 className="font-bold text-lg mb-4 text-white">Temporadas</h2>
+                <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                  {data.seasons.slice(0, 12).map((s: any) => (
+                    <div key={s.season_number} className="border border-white/10 rounded-lg p-3 text-center bg-white/5">
+                      <p className="text-yellow-400 font-black">S{s.season_number}</p>
+                      <p className="text-xs text-white/60 mt-1">{s.air_date?.slice(0, 4) || 'N/A'}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
