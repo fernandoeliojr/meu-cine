@@ -8,7 +8,7 @@ type TitleType = 'movie' | 'tv';
 
 export default function DetailPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-gray-400">Carregando...</div>}>
+    <Suspense fallback={<div className="pt-40 min-h-[80vh]" aria-hidden="true" />}>
       <DetailContent />
     </Suspense>
   );
@@ -61,9 +61,9 @@ function DetailContent() {
     else alert('Trailer não encontrado.');
   };
 
-  if (!type || !id) return <p className="p-6 text-gray-400">Nenhum resultado encontrado.</p>;
-  if (loading) return <p className="p-6 text-gray-400">Carregando...</p>;
-  if (!data) return <p className="p-6 text-gray-400">Nenhum resultado encontrado.</p>;
+  if (!type || !id) return <p className="pt-40 px-6 text-gray-400">Nenhum resultado encontrado.</p>;
+  if (loading) return <div className="pt-40 min-h-[80vh]" aria-hidden="true" />;
+  if (!data) return <p className="pt-40 px-6 text-gray-400">Nenhum resultado encontrado.</p>;
 
   const title = data.title || data.name;
   const year = (data.release_date || data.first_air_date || '').slice(0, 4);
@@ -94,7 +94,7 @@ function DetailContent() {
         </>
       )}
 
-      <div className="relative p-6 pt-24 max-w-4xl mx-auto">
+      <div className="relative px-6 pt-40 pb-6 max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row gap-8">
           {poster && (
             <div className="w-48 shrink-0 flex flex-col gap-4">
