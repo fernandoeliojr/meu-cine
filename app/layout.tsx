@@ -29,8 +29,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col bg-[#0a0a0f] text-white">
         <Header />
         <main className="flex-1">{children}</main>
-        <footer className="py-8 text-center text-gray-500 text-sm border-t border-gray-800/60">
-          <p>© Direitos reservados - Atlas System</p>
+        <footer className="py-8 flex justify-center">
+          <div className="inline-flex flex-col items-center">
+            <span className="block h-px w-[calc(100%+56px)] bg-gray-800" />
+            <p className="text-center text-gray-500 font-[Josefin_Sans] text-[11px] mt-3">
+              © Direitos reservados - Atlas System
+            </p>
+          </div>
         </footer>
       </body>
     </html>

@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { getLikedItems, fetchDetail, getCurrentUser } from '../../lib/auth';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 const PAGE_SIZE = 24;
 
@@ -47,7 +48,7 @@ export default function LikedPage() {
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-4 justify-items-center">
               {paginatedItems.map(item => (
-                <div key={`${item.type}-${item.id}`} className="card">
+                <Link key={`${item.type}-${item.id}`} href={`/${item.type}/${item.id}`} className="card block">
                   {item.poster_path ? (
                     <img src={`https://image.tmdb.org/t/p/w300${item.poster_path}`} alt={item.title || item.name} loading="lazy" className="w-full h-auto rounded" />
                   ) : (
@@ -58,7 +59,7 @@ export default function LikedPage() {
                   <div className="card-meta">
                     <p className="card-title">{item.title || item.name}</p>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
 

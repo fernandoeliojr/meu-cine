@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { getDislikedItems, fetchDetail, getCurrentUser } from '../../lib/auth';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function DislikedPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -36,7 +37,7 @@ export default function DislikedPage() {
         {loading ? <p className="text-gray-500">Carregando...</p> : items.length === 0 ? <p className="text-gray-500">Você ainda não tem Filmes/Séries que não gostou.</p> : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-4 justify-items-center">
             {items.map(item => (
-              <div key={`${item.type}-${item.id}`} className="card">
+              <Link key={`${item.type}-${item.id}`} href={`/${item.type}/${item.id}`} className="card block">
                 {item.poster_path ? (
                   <img src={`https://image.tmdb.org/t/p/w300${item.poster_path}`} alt={item.title || item.name} loading="lazy" className="w-full h-auto rounded" />
                 ) : (
@@ -47,7 +48,7 @@ export default function DislikedPage() {
                 <div className="card-meta">
                   <p className="card-title">{item.title || item.name}</p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}
