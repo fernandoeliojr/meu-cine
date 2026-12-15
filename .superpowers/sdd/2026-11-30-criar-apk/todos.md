@@ -1,3 +1,0 @@
-- [ ] Task 1: Instalação e Configuração do Capacitor
-- [ ] Task 2: Configuração de Build Next.js para Estático
-- [ ] Task 3: Build e Criação do APK
